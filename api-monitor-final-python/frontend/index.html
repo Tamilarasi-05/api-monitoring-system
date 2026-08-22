@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>API MONITORING SYSTEM</title>
+<link rel="icon" type="image/png" href="monitor.png"/>
+<style>
+  *{
+    scrollbar-width: none;
+  }
+:root{
+  --navy:#0a1628;--navy2:#13243d;--navy3:#1a3a5c;
+  --blue:#1a6fd4;--blue-lt:#e6f1fb;
+  --bg:#f0f2f5;--white:#fff;--text:#1a1a2e;--muted:#6b7280;--border:#e5e7eb;
+  --green:#1d9e75;--gbg:#e1f5ee;--gfg:#0a5c3a;
+  --amber:#ba7517;--abg:#faeeda;--afg:#7a4c0a;
+  --red:#e24b4a;--rbg:#fcebeb;--rfg:#8b1a1a;
+  --r:8px;--rl:12px;--sb:210px;--tb:56px;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif;}
+body{background:var(--bg);color:var(--text);}
+
+/* ── FULLSCREEN (gate + login) ────────────────────────────────────── */
+.fs{min-height:100vh;background:var(--navy);display:flex;align-items:center;justify-content:center;padding:20px;}
+.card-c{background:var(--white);border-radius:16px;padding:40px;width:100%;max-width:680px;}
+.logo{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:24px;}
+.logo-icon{font-size:28px;}
+.logo-img{height:34px;width:auto;display:block;}
+.sb-logo-img{height:26px;width:auto;display:block;}
+.logo-text{font-size:22px;font-weight:800;letter-spacing:.04em;color:var(--navy);}
+.c-title{font-size:20px;font-weight:700;text-align:center;margin-bottom:6px;}
+.c-sub{color:var(--muted);font-size:13px;text-align:center;margin-bottom:26px;}
+
+/* gate slots */
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px;}
+.slot{border:2px dashed var(--border);border-radius:var(--rl);padding:22px 14px;text-align:center;cursor:pointer;transition:all .18s;}
+.slot:hover{border-color:var(--blue);background:var(--blue-lt);}
+.slot.done{border-color:var(--green);background:var(--gbg);cursor:default;}
+.slot-ic{font-size:30px;margin-bottom:8px;}
+.slot-name{font-weight:700;font-size:14px;margin-bottom:3px;}
+.slot-file{font-size:11px;color:var(--muted);font-family:monospace;}
+.slot-state{margin-top:10px;font-size:12px;font-weight:700;color:var(--muted);}
+.slot.done .slot-state{color:var(--gfg);}
+.gate-btn{width:100%;padding:13px;border:none;border-radius:var(--r);font-size:15px;font-weight:700;cursor:not-allowed;background:#cbd5e1;color:#fff;transition:all .18s;margin-top:4px;}
+.gate-btn.on{background:var(--navy);cursor:pointer;}
+.gate-btn.on:hover{background:var(--navy3);}
+.gate-err{display:none;margin-top:12px;padding:10px 14px;background:var(--rbg);color:var(--rfg);border-radius:var(--r);font-size:13px;}
+
+/* login */
+.fg{text-align:left;margin-bottom:14px;}
+.fg label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px;}
+.fg input{width:100%;padding:11px 14px;border:1px solid var(--border);border-radius:var(--r);font-size:14px;outline:none;}
+.fg input:focus{border-color:var(--blue);}
+.lbtn{width:100%;padding:12px;background:var(--navy);color:#fff;border:none;border-radius:var(--r);font-size:15px;font-weight:700;cursor:pointer;margin-top:6px;}
+.lbtn:hover{background:var(--navy3);}
+
+/* ── APP SHELL ────────────────────────────────────────────────────── */
+#app{display:none;min-height:100vh;}
+#sidebar{width:var(--sb);background:var(--navy);display:flex;flex-direction:column;position:fixed;height:100vh;z-index:100;}
+#content{margin-left:var(--sb);flex:1;display:flex;flex-direction:column;min-height:100vh;}
+.sb-brand{padding:18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.08);}
+.sb-bname{color:#fff;font-size:15px;font-weight:800;letter-spacing:.04em;}
+.sb-nav{padding:10px 0;flex:1;overflow-y:auto;}
+.sb-sec{color:rgba(255,255,255,.3);font-size:10px;font-weight:700;letter-spacing:.08em;padding:12px 18px 4px;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;color:rgba(255,255,255,.65);font-size:13px;cursor:pointer;transition:all .15s;border-left:3px solid transparent;}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff;}
+.nav-item.active{background:rgba(26,111,212,.25);color:#fff;border-left-color:var(--blue);}
+.nav-icon{font-size:15px;width:18px;text-align:center;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block;margin-left:auto;}
+.dot.green{background:var(--green);}.dot.red{background:var(--red);}.dot.amber{background:var(--amber);}
+.sb-foot{padding:12px 18px;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px;}
+.sb-av{width:30px;height:30px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0;}
+.sb-un{color:#fff;font-size:12px;font-weight:600;}
+.sb-ur{color:rgba(255,255,255,.4);font-size:10px;}
+.sb-logout{margin-left:auto;color:rgba(255,255,255,.55);cursor:pointer;font-size:20px;transition:color .15s;line-height:1;}
+.sb-logout:hover{color:#fff;}
+
+/* topbar */
+#topbar{height:var(--tb);background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 22px;gap:14px;position:sticky;top:0;z-index:50;}
+.tb-title{font-size:16px;font-weight:700;flex:1;}
+.tb-badge{font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;background:var(--gbg);color:var(--gfg);}
+.tb-badge.warn{background:var(--abg);color:var(--afg);}
+.tb-badge.bad{background:var(--rbg);color:var(--rfg);}
+.tb-time{font-size:12px;color:var(--muted);}
+.tb-gear{border:none;background:transparent;cursor:pointer;font-size:19px;color:var(--muted);padding:4px 6px;border-radius:6px;}
+.tb-gear:hover{background:var(--bg);color:var(--navy);}
+
+/* buttons */
+.btn{padding:8px 14px;border:1px solid var(--border);border-radius:var(--r);background:var(--white);font-size:13px;cursor:pointer;color:var(--muted);transition:all .15s;font-family:inherit;}
+.btn:hover{border-color:var(--blue);color:var(--blue);}
+.btn.primary{background:var(--navy);color:#fff;border-color:var(--navy);}
+.btn.primary:hover{background:var(--navy3);}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+
+/* pages */
+.page{padding:22px;display:none;}
+.page.active{display:block;}
+
+/* metric cards */
+.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+.mcard{background:var(--white);border-radius:var(--rl);border:1px solid var(--border);padding:16px 18px;}
+.mlabel{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;}
+.mval{font-size:28px;font-weight:800;}
+.msub{font-size:11px;color:var(--muted);margin-top:3px;}
+.blue{color:var(--blue);}.green{color:var(--green);}.amber{color:var(--amber);}.red{color:var(--red);}
+
+/* grid */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;}
+.card{background:var(--white);border-radius:var(--rl);border:1px solid var(--border);padding:18px;}
+.card-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px;}
+
+/* health bars */
+.brow{display:flex;align-items:center;gap:8px;margin-bottom:11px;font-size:12px;}
+.blabel{width:130px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.btrack{flex:1;background:var(--bg);border-radius:4px;height:9px;}
+.bfill{height:9px;border-radius:4px;}
+.bval{width:54px;text-align:right;font-weight:700;font-size:11px;}
+
+/* table */
+.twrap{overflow-x:auto;border-radius:var(--rl);border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;background:var(--white);}
+thead tr{background:var(--navy);}
+thead th{padding:11px 14px;text-align:left;font-size:11px;font-weight:700;color:#fff;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em;}
+tbody tr{border-bottom:1px solid var(--border);}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:nth-child(even){background:#f8fafc;}
+tbody td{padding:11px 14px;font-size:13px;}
+.tmuted{color:var(--muted);font-size:12px;}
+.badge{display:inline-flex;align-items:center;padding:3px 11px;border-radius:20px;font-size:11px;font-weight:700;}
+.badge.up{background:var(--gbg);color:var(--gfg);}
+.badge.deg{background:var(--abg);color:var(--afg);}
+.badge.down{background:var(--rbg);color:var(--rfg);}
+
+/* API Data tabs */
+.tabs{display:flex;gap:6px;margin-bottom:16px;}
+.tab-btn{padding:8px 20px;border:1.5px solid var(--border);border-radius:var(--r);font-size:13px;cursor:pointer;background:var(--white);color:var(--muted);font-family:inherit;font-weight:600;transition:all .15s;}
+.tab-btn:hover{border-color:var(--blue);color:var(--blue);}
+.tab-btn.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* AI Prompt */
+.tokbar{background:var(--white);border:1px solid var(--border);border-radius:var(--rl);padding:14px 18px;margin-bottom:14px;}
+.tokbar-top{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:8px;}
+.tok-track{background:var(--bg);border-radius:6px;height:10px;overflow:hidden;}
+.tok-fill{height:10px;background:var(--blue);border-radius:6px;transition:width .3s;}
+.tok-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px;}
+.tok-reset{color:var(--blue);cursor:pointer;text-decoration:underline;}
+.ctx-bar{background:var(--blue-lt);border:1px solid #b5d4f4;border-radius:var(--r);padding:9px 14px;font-size:12px;color:#0c447c;display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;}
+.ctx-badge{background:rgba(26,111,212,.14);border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700;}
+.key-bar{padding:9px 14px;border-radius:var(--r);font-size:12px;margin-bottom:10px;}
+.key-bar.ok{background:var(--gbg);color:var(--gfg);}
+.key-bar.warn{background:var(--abg);color:var(--afg);}
+.chat-msgs{display:flex;flex-direction:column;gap:14px;padding:4px 0 14px;min-height:180px;}
+.msg{display:flex;gap:10px;align-items:flex-start;}
+.msg.user{flex-direction:row-reverse;}
+.mav{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+.av-ai{background:var(--navy);color:#fff;}
+.av-u{background:var(--blue);color:#fff;}
+.bub{padding:11px 15px;border-radius:14px;font-size:13px;line-height:1.6;max-width:78%;overflow-x:auto;}
+.bub-ai{background:var(--white);border:1px solid var(--border);border-radius:4px 14px 14px 14px;}
+.bub-u{background:var(--navy);color:#fff;border-radius:14px 4px 14px 14px;}
+.tok-tag{font-size:10px;color:var(--muted);margin-top:6px;}
+.bub-u .tok-tag{color:rgba(255,255,255,.6);}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
+.chip{padding:5px 13px;border:1px solid var(--border);border-radius:20px;font-size:12px;color:var(--muted);cursor:pointer;background:var(--white);}
+.chip:hover{border-color:var(--blue);color:var(--blue);}
+.mdl-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap;}
+.mdl-label{font-size:12px;color:var(--muted);font-weight:600;}
+.mdl-toggle{display:flex;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.mdl-opt{padding:6px 13px;font-size:12px;cursor:pointer;background:var(--white);color:var(--muted);border:none;font-family:inherit;transition:all .15s;}
+.mdl-opt.active{background:var(--blue);color:#fff;}
+.cap-note{font-size:11px;color:var(--muted);margin-left:auto;}
+.cinp-row{display:flex;gap:8px;margin-top:6px;}
+.cinp{flex:1;padding:11px 16px;border:1.5px solid var(--border);border-radius:22px;font-size:13px;outline:none;font-family:inherit;}
+.cinp:focus{border-color:var(--blue);}
+.sbtn{width:42px;height:42px;border-radius:50%;background:var(--navy);border:none;color:#fff;cursor:pointer;font-size:17px;flex-shrink:0;}
+.sbtn:hover{background:var(--navy3);}
+.tdots{display:flex;gap:4px;padding:12px 15px;background:var(--white);border:1px solid var(--border);border-radius:4px 14px 14px 14px;}
+.tdot{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:bop .8s infinite;}
+.tdot:nth-child(2){animation-delay:.15s;}.tdot:nth-child(3){animation-delay:.3s;}
+@keyframes bop{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+/* Reports */
+.rtypes{display:flex;gap:8px;margin-bottom:14px;}
+.rtype{padding:9px 22px;border:1px solid var(--border);border-radius:var(--r);font-size:13px;cursor:pointer;background:var(--white);color:var(--muted);font-family:inherit;}
+.rtype.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+.rbar{display:flex;gap:8px;margin-bottom:14px;align-items:center;flex-wrap:wrap;}
+.rout{background:var(--white);border:1px solid var(--border);border-radius:var(--rl);padding:28px;min-height:280px;font-size:13px;line-height:1.7;}
+/* Report content styles */
+.r-header{text-align:center;margin-bottom:20px;padding-bottom:16px;border-bottom:3px solid var(--navy);}
+.r-label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.r-avail{font-size:26px;font-weight:800;color:var(--navy);}
+.r-avail span.ok{color:var(--green);}
+.r-avail span.bad{color:var(--red);}
+.r-ts{font-size:12px;color:var(--muted);margin-top:4px;}
+.r-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 20px;}
+.r-card{border:1px solid var(--border);border-radius:var(--r);padding:14px;text-align:center;}
+.r-card-val{font-size:26px;font-weight:800;margin-bottom:3px;}
+.r-card-lbl{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
+.r-section{font-size:12px;font-weight:700;border-bottom:2px solid var(--blue);padding-bottom:5px;margin:18px 0 10px;color:var(--navy);text-transform:uppercase;letter-spacing:.05em;}
+.r-analysis{background:var(--bg);border-radius:var(--r);padding:16px 20px;font-size:13px;line-height:1.9;margin:10px 0;}
+.r-analysis h1,.r-analysis h2{font-size:14px;font-weight:700;color:var(--navy);margin:10px 0 6px;}
+.r-analysis ol{padding-left:20px;}
+.r-analysis li{margin-bottom:4px;}
+.r-foot{margin-top:20px;padding-top:12px;border-top:2px solid var(--border);font-size:11px;color:var(--muted);text-align:center;}
+.mdt{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px;}
+.mdt th{background:var(--navy);color:#fff;text-align:left;padding:7px 10px;white-space:nowrap;}
+.mdt td{padding:6px 10px;border-bottom:1px solid var(--border);}
+.mdt tbody tr:nth-child(even){background:#f8fafc;}
+
+/* Settings modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center;}
+.modal-bg.open{display:flex;}
+.modal{background:#fff;border-radius:16px;padding:36px;width:100%;max-width:520px;margin:20px;box-shadow:0 24px 80px rgba(0,0,0,.3);}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;}
+.modal-close{cursor:pointer;font-size:24px;color:var(--muted);line-height:1;}
+.modal-close:hover{color:var(--text);}
+.minp-wrap{display:flex;gap:8px;margin-top:6px;}
+.minp{flex:1;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:monospace;}
+.minp:focus{outline:none;border-color:var(--blue);}
+.vis-btn{padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;background:#f8fafc;cursor:pointer;font-size:13px;}
+.key-status{font-size:12px;margin-top:5px;}
+.key-status.ok{color:var(--gfg);}
+.key-status.warn{color:var(--afg);}
+.modal-note{margin-top:16px;padding:12px 14px;background:#fffbe6;border-radius:8px;font-size:12px;color:#7a4c0a;line-height:1.6;}
+
+/* misc */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(0,0,0,.1);border-top-color:var(--blue);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:60px 20px;color:var(--muted);}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--navy);color:#fff;padding:11px 18px;border-radius:var(--r);font-size:13px;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;max-width:340px;}
+.toast.show{opacity:1;}.toast.ok{background:var(--green);}.toast.err{background:var(--red);}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     SCREEN 1 — GATE (Excel upload — MUST complete before login)
+══════════════════════════════════════════════════════════════════ -->
+<div class="fs" id="gate">
+  <div class="card-c">
+    <div class="logo"><img src="monitor.png" class="logo-img" alt="API Monitor logo"/><span class="logo-text">API MONITOR</span></div>
+    <div class="c-title">Upload your data files to begin</div>
+    <div class="c-sub">All 3 Excel files must be uploaded before you can access the platform</div>
+    <div class="slots">
+      <div class="slot" id="slot-students" onclick="gatePick('students')">
+        <div class="slot-ic">🎓</div>
+        <div class="slot-name">Students</div>
+        <div class="slot-file">student_data.xlsx</div>
+        <div class="slot-state" id="ss-students">Click to upload</div>
+      </div>
+      <div class="slot" id="slot-hr" onclick="gatePick('hr')">
+        <div class="slot-ic">👥</div>
+        <div class="slot-name">HR / Employee</div>
+        <div class="slot-file">hr_data.xlsx</div>
+        <div class="slot-state" id="ss-hr">Click to upload</div>
+      </div>
+      <div class="slot" id="slot-finance" onclick="gatePick('finance')">
+        <div class="slot-ic">💰</div>
+        <div class="slot-name">Finance</div>
+        <div class="slot-file">finance_data.xlsx</div>
+        <div class="slot-state" id="ss-finance">Click to upload</div>
+      </div>
+    </div>
+    <button class="gate-btn" id="gate-btn" onclick="gateContinue()">Continue to Platform</button>
+    <div class="gate-err" id="gate-err"></div>
+    <input type="file" id="gate-file" accept=".xlsx" style="display:none" onchange="gateFileChosen(this)"/>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     SCREEN 2 — LOGIN
+══════════════════════════════════════════════════════════════════ -->
+<div class="fs" id="login-screen" style="display:none;">
+  <div class="card-c" style="max-width:400px;">
+    <div class="logo"><img src="monitor.png" class="logo-img" alt="API Monitor logo"/><span class="logo-text">API MONITOR</span></div>
+    <div class="c-title">Sign in to your enterprise portal</div>
+    <div class="c-sub">Use your Cognizant credentials</div>
+    <div class="fg"><label>Email</label><input type="email" id="lemail" value="admin@cognizant.com"/></div>
+    <div class="fg"><label>Password</label><input type="password" id="lpwd" value="admin123" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+    <button class="lbtn" onclick="doLogin()">Sign in</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     SCREEN 3 — APP
+══════════════════════════════════════════════════════════════════ -->
+<div id="app">
+  <!-- Sidebar -->
+  <nav id="sidebar">
+    <div class="sb-brand">
+      <img src="monitor.png" class="sb-logo-img" alt="API Monitor logo"/>
+      <span class="sb-bname">API MONITOR</span>
+    </div>
+    <div class="sb-nav">
+      <div class="sb-sec">Overview</div>
+      <div class="nav-item active" id="nav-dashboard" onclick="nav('dashboard')">
+        <span class="nav-icon">⊞</span>Dashboard
+      </div>
+      <div class="sb-sec">Data APIs</div>
+      <div class="nav-item" id="nav-apidata" onclick="nav('apidata')">
+        <span class="nav-icon">⊡</span>API Data<span class="dot" id="dot-apidata" style="margin-left:auto"></span>
+      </div>
+      <div class="sb-sec">AI Tools</div>
+      <div class="nav-item" id="nav-ai" onclick="nav('ai')">
+        <span class="nav-icon">◎</span>AI Prompt
+      </div>
+      <div class="nav-item" id="nav-reports" onclick="nav('reports')">
+        <span class="nav-icon">≡</span>Reports
+      </div>
+    </div>
+    <div class="sb-foot">
+      <div class="sb-av" id="sbav">AD</div>
+      <div style="flex:1">
+        <div class="sb-un" id="sbun">Admin</div>
+        <div class="sb-ur">Operations</div>
+      </div>
+      <span class="sb-logout" title="Logout" onclick="doLogout()">⏻</span>
+    </div>
+  </nav>
+
+  <!-- Main content -->
+  <div id="content">
+    <header id="topbar">
+      <div class="tb-title" id="tbtitle">Dashboard</div>
+      <span class="tb-badge" id="tbbadge">—</span>
+      <span class="tb-time" id="tbtime"></span>
+      <button class="tb-gear" onclick="openSettings()" title="API Key Settings">⚙</button>
+    </header>
+    <main>
+
+      <!-- ── DASHBOARD ───────────────────────────────────────────── -->
+      <div class="page active" id="page-dashboard">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
+          <button class="btn primary" id="hc-btn" onclick="loadDashboard()">⟳ Run Health Check</button>
+        </div>
+        <div class="mrow">
+          <div class="mcard"><div class="mlabel">Total APIs</div><div class="mval blue" id="m-total">—</div><div class="msub">monitored</div></div>
+          <div class="mcard"><div class="mlabel">UP</div><div class="mval green" id="m-up">—</div><div class="msub">operational</div></div>
+          <div class="mcard"><div class="mlabel">DOWN</div><div class="mval red" id="m-down">—</div><div class="msub" id="m-down-sub">no failures</div></div>
+          <div class="mcard"><div class="mlabel">Avg Response</div><div class="mval" id="m-avg">—</div><div class="msub">all endpoints</div></div>
+        </div>
+        <div class="g2">
+          <div class="card"><div class="card-title">API Health</div><div id="health-bars"><div class="empty" style="padding:20px">Run a health check</div></div></div>
+          <div class="card"><div class="card-title">Response Times</div><div id="resp-bars"></div></div>
+        </div>
+        <div class="twrap">
+          <table>
+            <thead><tr><th>#</th><th>API Name</th><th>URL</th><th>Status</th><th>Response</th></tr></thead>
+            <tbody id="status-tbody"><tr><td colspan="5" class="empty" style="padding:20px">Run a health check to see status</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── API DATA ────────────────────────────────────────────── -->
+      <div class="page" id="page-apidata">
+        <div class="tabs">
+          <button class="tab-btn active" id="tab-students" onclick="switchTab('students')">🎓 Students</button>
+          <button class="tab-btn" id="tab-hr" onclick="switchTab('hr')">👥 HR / Employee</button>
+          <button class="tab-btn" id="tab-finance" onclick="switchTab('finance')">💰 Finance</button>
+        </div>
+        <div class="tab-panel active" id="tp-students">
+          <div class="twrap"><table><thead id="dh-students"></thead><tbody id="db-students"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody></table></div>
+          <div class="tmuted" id="dc-students" style="margin-top:8px;"></div>
+        </div>
+        <div class="tab-panel" id="tp-hr">
+          <div class="twrap"><table><thead id="dh-hr"></thead><tbody id="db-hr"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody></table></div>
+          <div class="tmuted" id="dc-hr" style="margin-top:8px;"></div>
+        </div>
+        <div class="tab-panel" id="tp-finance">
+          <div class="twrap"><table><thead id="dh-finance"></thead><tbody id="db-finance"><tr><td colspan="10" class="empty">Loading…</td></tr></tbody></table></div>
+          <div class="tmuted" id="dc-finance" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <!-- ── AI PROMPT ──────────────────────────────────────────── -->
+      <div class="page" id="page-ai">
+        <div class="tokbar">
+          <div class="tokbar-top"><span>Session token cap</span><span id="tok-count">0 / 8000 used</span></div>
+          <div class="tok-track"><div class="tok-fill" id="tok-fill" style="width:0%"></div></div>
+          <div class="tok-meta">
+            <span>Prompt: <strong id="tok-p">0</strong></span>
+            <span>Response: <strong id="tok-r">0</strong></span>
+            <span>Remaining: <strong id="tok-rem">8000</strong></span>
+            <span class="tok-reset" onclick="resetSession()">Reset session</span>
+          </div>
+        </div>
+        <div class="ctx-bar" id="ctx-bar">⬡ Loading live API context…</div>
+        <div class="key-bar" id="key-bar" style="display:none"></div>
+        <div class="chat-msgs" id="chat-msgs">
+          <div class="msg">
+            <div class="mav av-ai">AI</div>
+            <div class="bub bub-ai">
+              Hello! I've loaded live data from all 3 APIs. Ask me anything about API health or your data.<br><br>
+              <small style="color:var(--muted)">If a Claude or OpenAI API key is configured in ⚙ Settings, the real AI model answers. Otherwise, a smart local fallback is used.</small>
+            </div>
+          </div>
+        </div>
+        <div class="chips">
+          <span class="chip" onclick="sendChip('Which APIs are healthy?')">Which APIs are healthy?</span>
+          <span class="chip" onclick="sendChip('List unpaid invoices')">List unpaid invoices</span>
+          <span class="chip" onclick="sendChip('Employees on leave')">Employees on leave</span>
+          <span class="chip" onclick="sendChip('Top fee colleges')">Top fee colleges</span>
+          <span class="chip" onclick="sendChip('API health summary')">API health summary</span>
+        </div>
+        <div class="mdl-row">
+          <span class="mdl-label">Model:</span>
+          <div class="mdl-toggle">
+            <button class="mdl-opt active" id="mdl-gpt" onclick="setModel('gpt-4o-mini')">gpt-4o-mini</button>
+            <button class="mdl-opt" id="mdl-claude" onclick="setModel('claude-haiku')">claude-haiku</button>
+          </div>
+          <span class="cap-note">Cap: 8,000 tokens</span>
+        </div>
+        <div class="cinp-row">
+          <input class="cinp" id="cinp" placeholder="Ask about API health or data…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"/>
+          <button class="sbtn" onclick="sendChat()">➤</button>
+        </div>
+      </div>
+
+      <!-- ── REPORTS ────────────────────────────────────────────── -->
+      <div class="page" id="page-reports">
+        <div class="rtypes">
+          <button class="rtype active" onclick="setReportType('daily',this)">Daily</button>
+          <button class="rtype" onclick="setReportType('weekly',this)">Weekly</button>
+          <button class="rtype" onclick="setReportType('monthly',this)">Monthly</button>
+        </div>
+        <div class="rbar">
+          <button class="btn primary" id="rbtn" onclick="genReport()">⚡ Generate Report</button>
+          <button class="btn" onclick="copyReport()">⎘ Copy</button>
+          <button class="btn" onclick="downloadPDF()">⬇ Download PDF</button>
+          <span class="mdl-label" style="margin-left:10px;">Model:</span>
+          <div class="mdl-toggle">
+            <button class="mdl-opt active" id="rmdl-gpt" onclick="setModel('gpt-4o-mini')">gpt-4o-mini</button>
+            <button class="mdl-opt" id="rmdl-claude" onclick="setModel('claude-haiku')">claude-haiku</button>
+          </div>
+        </div>
+        <div class="rout" id="rout"><div class="empty">Select a report type and click Generate Report</div></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════
+     SETTINGS MODAL
+══════════════════════════════════════════════════════════════════ -->
+<div class="modal-bg" id="settings-modal" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <div class="modal-head">
+      <div style="font-size:17px;font-weight:800;color:var(--navy)">⚙ Settings — API Keys</div>
+      <span class="modal-close" onclick="closeSettings()">×</span>
+    </div>
+    <div id="settings-saved" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:8px;background:var(--gbg);color:var(--gfg);font-size:13px;"></div>
+    <div class="fg">
+      <label>Anthropic API Key <span style="color:var(--muted);font-weight:400">(for claude-haiku)</span></label>
+      <div class="minp-wrap">
+        <input class="minp" id="cfg-anth" type="password" placeholder="sk-ant-…" autocomplete="off"/>
+        <button class="vis-btn" onclick="toggleVis('cfg-anth')">👁</button>
+      </div>
+      <div class="key-status" id="kst-anth"></div>
+    </div>
+    <div class="fg">
+      <label>OpenAI API Key <span style="color:var(--muted);font-weight:400">(for gpt-4o-mini)</span></label>
+      <div class="minp-wrap">
+        <input class="minp" id="cfg-oai" type="password" placeholder="sk-…" autocomplete="off"/>
+        <button class="vis-btn" onclick="toggleVis('cfg-oai')">👁</button>
+      </div>
+      <div class="key-status" id="kst-oai"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px;">
+      <button class="lbtn" style="margin-top:0" onclick="saveSettings()">Save Keys</button>
+      <button class="btn" style="padding:12px 20px" onclick="closeSettings()">Cancel</button>
+    </div>
+    <div class="modal-note">
+      🔒 Keys are sent only to your local backend (127.0.0.1:8000) — never to any external server.<br>
+      Without keys the AI Prompt uses a smart local fallback that answers from live API data.
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+/* ═══════════════════════════════════════════════════════════
+   CONSTANTS & STATE
+═══════════════════════════════════════════════════════════ */
+const API = 'http://127.0.0.1:8000';
+const NET_ERR = `Cannot reach backend at ${API}. Make sure the Python uvicorn server (port 8000) is running.`;
+
+// HTML-escape — prevents XSS and stops "esc is not defined" crashes
+function esc(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+let S = {
+  uploaded: { students:false, hr:false, finance:false },
+  gateDomain: '',
+  model: 'gpt-4o-mini',
+  reportType: 'daily',
+  lastReport: '',
+  lastReportRaw: null,   // holds the full /generate-report response for PDF
+  activeTab: 'students',
+};
+
+/* ═══════════════════════════════════════════════════════════
+   HTTP HELPERS
+═══════════════════════════════════════════════════════════ */
+async function get(path){
+  let r;
+  try{ r = await fetch(API+path); }catch(e){ throw new Error(NET_ERR); }
+  if(!r.ok) throw new Error(`Server returned ${r.status} for ${path}`);
+  return r.json();
+}
+async function post(path, body){
+  let r;
+  try{ r = await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}); }catch(e){ throw new Error(NET_ERR); }
+  if(!r.ok) throw new Error(`Server returned ${r.status} for ${path}`);
+  return r.json();
+}
+async function uploadFile(domain, file){
+  const fd = new FormData();
+  fd.append('file', file);
+  let r;
+  try{ r = await fetch(`${API}/upload/${domain}`, {method:'POST', body:fd}); }catch(e){ throw new Error(NET_ERR); }
+  if(!r.ok){ const t=await r.text(); throw new Error(t||`Upload failed (${r.status})`); }
+  return r.json();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════════ */
+let toastTimer;
+function toast(msg, type=''){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (type?' '+type:'');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.classList.remove('show'), 3500);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   GATE SCREEN — Excel upload (must complete all 3 before login)
+═══════════════════════════════════════════════════════════ */
+function gatePick(domain){
+  // Allow re-picking even if already uploaded — lets the user replace a file.
+  S.gateDomain = domain;
+  // Destroy and recreate input each time to avoid browser navigation bugs
+  const old = document.getElementById('gate-file');
+  if(old) old.remove();
+  const inp = document.createElement('input');
+  inp.type='file'; inp.id='gate-file'; inp.accept='.xlsx'; inp.style.display='none';
+  inp.onchange = () => gateFileChosen(inp);
+  document.body.appendChild(inp);
+  inp.click();
+}
+
+async function gateFileChosen(inp){
+  const file = inp.files[0];
+  if(!file) return;
+  if(!file.name.endsWith('.xlsx')){ showGateErr('Only .xlsx files are accepted'); return; }
+  const d = S.gateDomain;
+  // Show uploading state
+  const slot = document.getElementById('slot-'+d);
+  document.getElementById('ss-'+d).textContent = '⏳ Uploading…';
+  hideGateErr();
+  try {
+    await uploadFile(d, file);
+    // Mark as done
+    S.uploaded[d] = true;
+    slot.classList.add('done');
+    document.getElementById('ss-'+d).textContent = '✅ ' + file.name;
+    toast(d + ' uploaded ✓', 'ok');
+    // Check if all 3 done → enable button
+    checkGateReady();
+  } catch(e) {
+    document.getElementById('ss-'+d).textContent = 'Click to upload';
+    showGateErr(e.message);
+  }
+}
+
+// On load, reflect files already saved on the backend so a page reload
+// (e.g. Live Server auto-reload) doesn't reset the gate and force re-upload.
+async function syncGateState(){
+  try{
+    const st = await get('/uploads/status');
+    ['students','hr','finance'].forEach(d=>{
+      if(st[d]){
+        S.uploaded[d] = true;
+        document.getElementById('slot-'+d).classList.add('done');
+        document.getElementById('ss-'+d).textContent = '✅ Already uploaded — click to replace';
+      }
+    });
+    checkGateReady();
+  } catch(e){ /* backend offline — leave gate as the user found it */ }
+}
+
+function checkGateReady(){
+  const allDone = S.uploaded.students && S.uploaded.hr && S.uploaded.finance;
+  const btn = document.getElementById('gate-btn');
+  btn.classList.toggle('on', allDone);
+  if(allDone) btn.textContent = '✅ All files uploaded — Continue to Platform';
+  else btn.textContent = 'Continue to Platform';
+}
+
+function showGateErr(msg){
+  const el = document.getElementById('gate-err');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+function hideGateErr(){ document.getElementById('gate-err').style.display = 'none'; }
+
+function gateContinue(){
+  if(!(S.uploaded.students && S.uploaded.hr && S.uploaded.finance)){
+    showGateErr('Please upload all 3 Excel files before continuing.');
+    return;
+  }
+  document.getElementById('gate').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   LOGIN / LOGOUT
+═══════════════════════════════════════════════════════════ */
+function doLogin(){
+  const email = document.getElementById('lemail').value.trim();
+  const pwd   = document.getElementById('lpwd').value.trim();
+  if(!email||!pwd){ toast('Enter email and password','err'); return; }
+  const name = (email.includes('@') ? email.split('@')[0] : email)
+    .replace(/[._]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  document.getElementById('sbun').textContent = name;
+  document.getElementById('sbav').textContent =
+    name.split(' ').filter(Boolean).map(w=>w[0].toUpperCase()).join('').slice(0,2)||'U';
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  nav('dashboard');
+  setTimeout(loadDashboard, 400);
+}
+
+function doLogout(){
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════════════════ */
+function nav(page){
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  const ni = document.getElementById('nav-'+page); if(ni) ni.classList.add('active');
+  const pi = document.getElementById('page-'+page); if(pi) pi.classList.add('active');
+  const titles = { dashboard:'Dashboard', apidata:'API Data', ai:'AI Prompt', reports:'Reports' };
+  document.getElementById('tbtitle').textContent = titles[page]||page;
+  if(page==='dashboard') loadDashboard();
+  if(page==='apidata'){ loadAllDataTabs(); switchTab(S.activeTab); }
+  if(page==='ai') loadAICtx();
+  if(page==='reports'){
+    S.lastReport=''; S.lastReportRaw=null;
+    document.getElementById('rout').innerHTML='<div class="empty">Select a report type and click Generate Report</div>';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════════════════════════ */
+async function loadDashboard(){
+  const btn = document.getElementById('hc-btn');
+  btn.disabled = true; btn.innerHTML='<span class="spin"></span> Checking…';
+  document.getElementById('tbbadge').textContent='Checking…';
+  document.getElementById('tbbadge').className='tb-badge';
+  try{
+    const h = await get('/health');
+    document.getElementById('tbtime').textContent = new Date().toLocaleString();
+    document.getElementById('m-total').textContent = h.total;
+    document.getElementById('m-up').textContent = h.up;
+    document.getElementById('m-down').textContent = h.down;
+    const resp_times = Object.values(h.apis).filter(a=>a.status!=='Down').map(a=>a.response_ms);
+    const avg = resp_times.length ? Math.round(resp_times.reduce((a,b)=>a+b,0)/resp_times.length) : 0;
+    document.getElementById('m-avg').textContent = avg ? avg+'ms' : '—';
+    document.getElementById('m-down-sub').textContent = h.down>0 ? h.down+' failed' : 'no failures';
+
+    // Topbar badge
+    const badge = document.getElementById('tbbadge');
+    badge.textContent = h.overall==='Healthy' ? 'All APIs healthy' :
+                        h.overall==='Degraded' ? 'Some APIs degraded' : 'APIs DOWN';
+    badge.className = 'tb-badge' + (h.overall==='Healthy'?'':h.overall==='Degraded'?' warn':' bad');
+
+    // API Data dot in sidebar
+    const dot = document.getElementById('dot-apidata');
+    if(dot) dot.className = 'dot ' + (h.down>0?'red':h.overall==='Degraded'?'amber':'green');
+
+    // Health bars
+    const entries = Object.entries(h.apis);
+    const maxMs = Math.max(50,...entries.map(([,a])=>a.response_ms||0));
+    document.getElementById('health-bars').innerHTML = entries.map(([n,a])=>{
+      const col = a.status==='Healthy'?'#1d9e75':a.status==='Degraded'?'#ba7517':'#e24b4a';
+      const badge2 = a.status==='Down'?'<span class="badge down">DOWN</span>':
+                     a.status==='Degraded'?'<span class="badge deg">DEG</span>':
+                     '<span class="badge up">UP</span>';
+      const pct = a.status==='Down'?100:80;
+      return `<div class="brow"><span class="blabel">${esc(n)}</span><div class="btrack"><div class="bfill" style="width:${pct}%;background:${col}"></div></div><span class="bval">${badge2}</span></div>`;
+    }).join('');
+    document.getElementById('resp-bars').innerHTML = entries.map(([n,a])=>{
+      const pct = a.status==='Down'?0:Math.max(8,Math.round((a.response_ms/maxMs)*100));
+      return `<div class="brow"><span class="blabel">${esc(n)}</span><div class="btrack"><div class="bfill" style="width:${pct}%;background:var(--blue)"></div></div><span class="bval">${a.status==='Down'?'—':a.response_ms+'ms'}</span></div>`;
+    }).join('');
+
+    // Status table
+    document.getElementById('status-tbody').innerHTML = entries.map(([n,a],i)=>{
+      const badge3 = a.status==='Down'?'<span class="badge down">DOWN</span>':
+                     a.status==='Degraded'?'<span class="badge deg">DEGRADED</span>':
+                     '<span class="badge up">UP</span>';
+      const resp = a.status==='Down'?(a.error||'—'):a.response_ms+'ms';
+      return `<tr><td class="tmuted">${i+1}</td><td><strong>${esc(n)}</strong></td><td class="tmuted" style="font-family:monospace;font-size:11px">${esc(a.url||'')}</td><td>${badge3}</td><td>${esc(resp)}</td></tr>`;
+    }).join('');
+  } catch(e){
+    toast(e.message, 'err');
+    document.getElementById('tbbadge').textContent='Backend offline';
+    document.getElementById('tbbadge').className='tb-badge bad';
+  }
+  btn.disabled=false; btn.textContent='⟳ Run Health Check';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   API DATA PAGE
+═══════════════════════════════════════════════════════════ */
+function switchTab(domain){
+  ['students','hr','finance'].forEach(d=>{
+    document.getElementById('tab-'+d).classList.toggle('active', d===domain);
+    document.getElementById('tp-'+d).classList.toggle('active', d===domain);
+  });
+  S.activeTab = domain;
+}
+
+function loadAllDataTabs(){
+  ['students','hr','finance'].forEach(loadDataPage);
+}
+
+const DOMAIN_ENDPOINTS = { students:'/students', hr:'/employees', finance:'/finance' };
+const DOMAIN_KEYS      = { students:'records',   hr:'records',    finance:'records' };
+
+async function loadDataPage(domain){
+  const head = document.getElementById('dh-'+domain);
+  const body = document.getElementById('db-'+domain);
+  const count = document.getElementById('dc-'+domain);
+  if(!head||!body) return;
+  body.innerHTML = '<tr><td colspan="10" class="empty"><span class="spin"></span> Loading…</td></tr>';
+  try{
+    const res = await get(DOMAIN_ENDPOINTS[domain]);
+    const rows = res.records || res || [];
+    if(!rows.length){
+      body.innerHTML='<tr><td colspan="10" class="empty">No data — upload an Excel file first.</td></tr>';
+      head.innerHTML=''; count.textContent=''; return;
+    }
+    const cols = Object.keys(rows[0]);
+    head.innerHTML='<tr>'+cols.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr>';
+    body.innerHTML = rows.map(r=>'<tr>'+cols.map(c=>`<td>${esc(String(r[c]??''))}</td>`).join('')+'</tr>').join('');
+    count.textContent = `${rows.length} record${rows.length!==1?'s':''} loaded`;
+  } catch(e){
+    body.innerHTML=`<tr><td colspan="10" class="empty" style="color:var(--red)">⚠ ${esc(e.message)}</td></tr>`;
+    if(head) head.innerHTML=''; if(count) count.textContent='';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   AI PROMPT
+═══════════════════════════════════════════════════════════ */
+async function loadAICtx(){
+  const ctxBar = document.getElementById('ctx-bar');
+  const keyBar = document.getElementById('key-bar');
+  ctxBar.textContent='⬡ Loading live API context…';
+  try{
+    // Load record counts
+    try{
+      const s = await get('/summary');
+      const c = s.counts||{};
+      ctxBar.innerHTML = `⬡ Live data loaded: `+
+        `<span class="ctx-badge">🎓 Students ${c.students||0} records</span> `+
+        `<span class="ctx-badge">👥 HR ${c.hr||0} records</span> `+
+        `<span class="ctx-badge">💰 Finance ${c.finance||0} records</span>`;
+    } catch(e){
+      ctxBar.textContent='⬡ Could not load live context — backend may not be running.';
+    }
+    // Load key config status
+    try{
+      const cfg = await get('/config');
+      if(cfg.anthropic_configured || cfg.openai_configured){
+        const parts=[];
+        if(cfg.anthropic_configured) parts.push('Anthropic (claude-haiku)');
+        if(cfg.openai_configured) parts.push('OpenAI (gpt-4o-mini)');
+        keyBar.textContent = '✅ AI keys active: '+parts.join(', ');
+        keyBar.className='key-bar ok'; keyBar.style.display='block';
+      } else {
+        keyBar.innerHTML='⚠ No API keys configured — using smart local fallback. <span onclick="openSettings()" style="cursor:pointer;text-decoration:underline;font-weight:700">Add keys in ⚙ Settings</span>';
+        keyBar.className='key-bar warn'; keyBar.style.display='block';
+      }
+    } catch(e){ keyBar.style.display='none'; }
+    // Update token bar
+    try{ updateTokenBar(await get('/session/tokens')); }catch(e){}
+  } catch(e){}
+}
+
+function updateTokenBar(t){
+  const cap = t.cap||8000;
+  const used = t.session_tokens||0;
+  const pct = Math.min(100, Math.round((used/cap)*100));
+  document.getElementById('tok-count').textContent = `${used} / ${cap} used`;
+  document.getElementById('tok-fill').style.width = pct+'%';
+  document.getElementById('tok-fill').style.background = pct>85?'var(--red)':pct>60?'var(--amber)':'var(--blue)';
+  document.getElementById('tok-p').textContent = t.prompt_tokens||0;
+  document.getElementById('tok-r').textContent = t.response_tokens||0;
+  document.getElementById('tok-rem').textContent = t.remaining||0;
+}
+
+function setModel(m){
+  S.model = m;
+  ['gpt','claude'].forEach(k=>{ document.getElementById('mdl-'+k)?.classList.remove('active'); document.getElementById('rmdl-'+k)?.classList.remove('active'); });
+  if(m==='gpt-4o-mini'){ document.getElementById('mdl-gpt')?.classList.add('active'); document.getElementById('rmdl-gpt')?.classList.add('active'); }
+  else { document.getElementById('mdl-claude')?.classList.add('active'); document.getElementById('rmdl-claude')?.classList.add('active'); }
+}
+
+function appendMsg(role, html, tag=''){
+  const msgs = document.getElementById('chat-msgs');
+  const isUser = role==='user';
+  const av = isUser
+    ? `<div class="mav av-u">${esc(document.getElementById('sbav').textContent)}</div>`
+    : `<div class="mav av-ai">AI</div>`;
+  const bub = `<div class="bub ${isUser?'bub-u':'bub-ai'}">${html}${tag?`<div class="tok-tag">${tag}</div>`:''}</div>`;
+  const div = document.createElement('div');
+  div.className = 'msg'+(isUser?' user':'');
+  div.innerHTML = av+bub;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping(){
+  const msgs = document.getElementById('chat-msgs');
+  const div = document.createElement('div');
+  div.className='msg'; div.id='typing-indicator';
+  div.innerHTML='<div class="mav av-ai">AI</div><div class="tdots"><div class="tdot"></div><div class="tdot"></div><div class="tdot"></div></div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+function hideTyping(){ const el=document.getElementById('typing-indicator'); if(el) el.remove(); }
+
+async function sendChat(){
+  const inp = document.getElementById('cinp');
+  const q = inp.value.trim();
+  if(!q) return;
+  inp.value='';
+  appendMsg('user', esc(q), `${Math.ceil(q.length/4)} tokens`);
+  showTyping();
+  try{
+    const r = await post('/ask', { question:q, model:S.model });
+    hideTyping();
+    if(r.ok===false){
+      appendMsg('ai', `<span style="color:var(--red)">⚠ ${esc(r.answer||'Error')}</span>`);
+    } else {
+      appendMsg('ai', mdToHtml(r.answer||''), `${r.response_tokens} tokens · ${r.model} · session: ${r.session_tokens}`);
+    }
+    updateTokenBar({ prompt_tokens:r.prompt_tokens, response_tokens:r.response_tokens, session_tokens:r.session_tokens, cap:r.cap, remaining:Math.max(0,(r.cap||8000)-r.session_tokens) });
+  } catch(e){
+    hideTyping();
+    appendMsg('ai', `<span style="color:var(--red)">⚠ Cannot reach backend: ${esc(e.message)}</span>`);
+  }
+}
+
+function sendChip(q){ document.getElementById('cinp').value=q; sendChat(); }
+
+async function resetSession(){
+  try{ await post('/session/reset',{}); updateTokenBar({prompt_tokens:0,response_tokens:0,session_tokens:0,cap:8000,remaining:8000}); toast('Session reset','ok'); }
+  catch(e){ toast(e.message,'err'); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   MARKDOWN RENDERER (for AI chat responses)
+═══════════════════════════════════════════════════════════ */
+function mdInline(s){
+  return s
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/_(.*?)_/g,'<em>$1</em>')
+    .replace(/\\\|/g,'&#124;');
+}
+function mdSplitRow(l){ return l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim()); }
+
+function mdToHtml(src){
+  const lines = String(src||'').split('\n');
+  let html='', i=0;
+  const isRow = l=>/^\s*\|.*\|\s*$/.test(l);
+  const isSep = l=>/^\s*\|[\s:|-]+\|\s*$/.test(l);
+  while(i<lines.length){
+    const line=lines[i];
+    if(isRow(line)&&i+1<lines.length&&isSep(lines[i+1])){
+      const header=mdSplitRow(line); i+=2; const rows=[];
+      while(i<lines.length&&isRow(lines[i])){ rows.push(mdSplitRow(lines[i])); i++; }
+      html+='<table class="mdt"><thead><tr>'+header.map(h=>`<th>${mdInline(h)}</th>`).join('')+'</tr></thead><tbody>'+
+            rows.map(r=>'<tr>'+r.map(c=>`<td>${mdInline(c||'—')}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
+      continue;
+    }
+    if(/^### /.test(line)){ html+=`<h3 style="font-size:13px;font-weight:700;margin:10px 0 4px">${mdInline(line.slice(4))}</h3>`; i++; continue; }
+    if(/^## /.test(line)){ html+=`<h2 style="font-size:14px;font-weight:700;margin:12px 0 6px;color:var(--navy)">${mdInline(line.slice(3))}</h2>`; i++; continue; }
+    if(/^# /.test(line)){ html+=`<h1 style="font-size:16px;font-weight:800;margin:12px 0 6px;color:var(--navy)">${mdInline(line.slice(2))}</h1>`; i++; continue; }
+    if(/^\d+\. /.test(line)){ html+=`<div style="padding-left:16px;margin-bottom:3px">${mdInline(line)}</div>`; i++; continue; }
+    if(/^[-*] /.test(line)){ html+=`<div style="padding-left:16px;margin-bottom:3px">• ${mdInline(line.slice(2))}</div>`; i++; continue; }
+    if(line.trim()===''){ html+='<div style="height:6px"></div>'; i++; continue; }
+    html+=`<div>${mdInline(line)}</div>`;
+    i++;
+  }
+  return html;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   REPORTS
+═══════════════════════════════════════════════════════════ */
+function setReportType(t, btn){
+  S.reportType=t;
+  document.querySelectorAll('.rtype').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+async function genReport(){
+  const btn = document.getElementById('rbtn');
+  btn.innerHTML='<span class="spin"></span> Generating…'; btn.disabled=true;
+  document.getElementById('rout').innerHTML='<div class="empty"><span class="spin"></span><div style="margin-top:12px">Generating report…</div></div>';
+  try{
+    const r = await post('/generate-report', { report_type:S.reportType, model:S.model });
+    S.lastReport = r.report||'';
+    S.lastReportRaw = r;
+    // Also fetch full health data for the table (r.api_health may not be in the response)
+    let healthData = null;
+    try{ healthData = await get('/health'); }catch(e){}
+    document.getElementById('rout').innerHTML = renderReport(r, healthData);
+    toast('Report generated ✓','ok');
+  } catch(e){
+    document.getElementById('rout').innerHTML=`<div class="empty" style="color:var(--red)">⚠ ${esc(e.message)}</div>`;
+    toast(e.message,'err');
+  }
+  btn.innerHTML='⚡ Generate Report'; btn.disabled=false;
+}
+
+function renderReport(r, healthData){
+  const now = new Date().toLocaleString('en-IN',{dateStyle:'long',timeStyle:'medium'});
+  const avail = r.availability_pct??100;
+  const isOk = avail===100;
+
+  // Summary cards
+  let total=3, up=avail===100?3:avail>=67?2:avail>=34?1:0, down=3-up;
+  // Use actual health data if available
+  const h = healthData || r.api_health;
+  if(h){ total=h.total||3; up=h.up??up; down=h.down??down; }
+
+  // Build API results table rows
+  let tableRows='<tr><td colspan="5" class="empty">No API data available</td></tr>';
+  if(h && h.apis && Object.keys(h.apis).length>0){
+    tableRows = Object.entries(h.apis).map(([name,a],i)=>{
+      const bdg = a.status==='Down'?'<span class="badge down">DOWN</span>':
+                  a.status==='Degraded'?'<span class="badge deg">DEG</span>':
+                  '<span class="badge up">UP</span>';
+      const resp = a.status==='Down'?(a.error||'—'):(a.response_ms+'ms');
+      return `<tr><td class="tmuted">${i+1}</td><td><strong>${esc(name)}</strong></td><td class="tmuted" style="font-family:monospace;font-size:11px">${esc(a.url||'')}</td><td>${bdg}</td><td>${esc(resp)}</td></tr>`;
+    }).join('');
+  }
+
+  // Parse AI analysis from the report markdown (strip headers we already show)
+  let analysis = r.report||'';
+  // Remove top-level header lines we render manually
+  analysis = analysis
+    .replace(/^# API STATUS REPORT.*$/m,'')
+    .replace(/^Generated:.*$/m,'')
+    .replace(/^## System Availability.*$/m,'')
+    .replace(/^\*\*Total APIs.*$/m,'')
+    .replace(/^## Detailed Results.*$/m,'')
+    .replace(/^\|.*\|.*$/gm,'')  // remove markdown table rows
+    .replace(/^## Average Response Time.*$/m,'')
+    .trim();
+  // Find the AI Analysis section
+  const aiMatch = analysis.match(/## AI Analysis[\s\S]*/i);
+  const analysisHtml = aiMatch ? mdToHtml(aiMatch[0]) : mdToHtml(analysis);
+
+  // Average response time
+  let avgMs='—';
+  if(h && h.apis){
+    const times = Object.values(h.apis).filter(a=>a.status!=='Down').map(a=>a.response_ms||0);
+    if(times.length) avgMs = Math.round(times.reduce((a,b)=>a+b,0)/times.length)+'ms';
+  }
+
+  return `
+    <div class="r-header">
+      <div class="r-label">API Status Report</div>
+      <div class="r-avail">System Availability: <span class="${isOk?'ok':'bad'}">${avail}%</span></div>
+      <div class="r-ts">Generated: ${now}</div>
+    </div>
+    <div class="r-cards">
+      <div class="r-card"><div class="r-card-val blue">${total}</div><div class="r-card-lbl">Total APIs</div></div>
+      <div class="r-card"><div class="r-card-val green">${up}</div><div class="r-card-lbl">UP</div></div>
+      <div class="r-card"><div class="r-card-val red">${down}</div><div class="r-card-lbl">DOWN</div></div>
+    </div>
+    <div class="r-section">Detailed Results</div>
+    <div class="twrap" style="margin-bottom:18px">
+      <table><thead><tr><th>#</th><th>API Name</th><th>URL</th><th>Status</th><th>Response</th></tr></thead>
+      <tbody>${tableRows}</tbody></table>
+    </div>
+    <div class="r-section">AI Analysis &amp; Recommendations</div>
+    <div class="r-analysis">${analysisHtml}</div>
+    <div class="r-section">Average Response Time</div>
+    <div style="padding:12px 14px;background:var(--blue-lt);border-radius:var(--r);font-weight:700;color:var(--navy);font-size:14px">⏱ ${avgMs}</div>
+    <div class="r-foot">API Monitor — Cognizant | Model: ${esc(r.model||'local')} | Tokens: ${r.response_tokens||0} | Session: ${r.session_tokens||0}</div>
+  `;
+}
+
+function copyReport(){
+  const text = document.getElementById('rout').innerText;
+  if(!text||text.includes('Select a report type')){ toast('Generate a report first','err'); return; }
+  navigator.clipboard.writeText(text).then(()=>toast('Copied ✓','ok'));
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PDF DOWNLOAD
+═══════════════════════════════════════════════════════════ */
+function downloadPDF(){
+  if(!S.lastReport){ toast('Generate a report first','err'); return; }
+  if(typeof window.jspdf==='undefined'){ toast('PDF library loading, try again in 2s','err'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'pt',format:'a4'});
+  const pw = doc.internal.pageSize.getWidth();
+  const margin=40; let y=margin;
+  const addLine=(txt,fs=11,bold=false,color=[50,50,50],align='left')=>{
+    doc.setFontSize(fs); doc.setFont('helvetica',bold?'bold':'normal'); doc.setTextColor(...color);
+    const x=align==='center'?pw/2:margin;
+    const lines=doc.splitTextToSize(txt,pw-margin*2);
+    lines.forEach(l=>{ if(y>doc.internal.pageSize.getHeight()-margin){doc.addPage();y=margin;} doc.text(l,x,y,{align}); y+=fs*1.4; });
+  };
+  const addSp=(h=8)=>{y+=h;};
+  const rule=(col=[220,220,220])=>{ doc.setDrawColor(...col); doc.setLineWidth(0.5); doc.line(margin,y,pw-margin,y); y+=8; };
+  // Header
+  doc.setFillColor(10,22,40); doc.rect(0,0,pw,65,'F');
+  doc.setFontSize(20);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
+  doc.text('API STATUS REPORT',pw/2,30,{align:'center'});
+  doc.setFontSize(10);doc.setFont('helvetica','normal');doc.setTextColor(180,210,245);
+  doc.text('API Monitor — Cognizant  |  Confidential',pw/2,48,{align:'center'});
+  y=80;
+  // Parse report
+  const lines=S.lastReport.split('\n');
+  for(const line of lines){
+    if(!line.trim()){addSp(4);continue;}
+    if(line.startsWith('# ')){addLine(line.slice(2),16,true,[10,22,40],'center');addSp(4);continue;}
+    if(line.startsWith('## ')){addSp(6);addLine(line.slice(3),12,true,[10,22,40]);rule([26,111,212]);continue;}
+    if(line.startsWith('| ')){
+      const cells=line.split('|').filter(c=>c.trim()&&!c.trim().match(/^[-:]+$/));
+      if(cells.length){
+        const w=(pw-margin*2)/cells.length;
+        doc.setFontSize(9);doc.setTextColor(50,50,50);
+        cells.forEach((c,ci)=>{ if(y>doc.internal.pageSize.getHeight()-margin){doc.addPage();y=margin;} doc.text(c.trim().slice(0,30),margin+ci*w,y); });
+        y+=13;
+      }
+      continue;
+    }
+    if(/^\d+\. /.test(line)){addLine('  '+line,10,false,[50,50,50]);continue;}
+    addLine(line,10,false,[50,50,50]);
+  }
+  doc.save(`API-Report-${new Date().toISOString().slice(0,10)}.pdf`);
+  toast('PDF downloaded ✓','ok');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SETTINGS MODAL
+═══════════════════════════════════════════════════════════ */
+function toggleVis(id){
+  const el=document.getElementById(id);
+  el.type=el.type==='password'?'text':'password';
+}
+
+async function openSettings(){
+  document.getElementById('settings-modal').classList.add('open');
+  document.getElementById('settings-saved').style.display='none';
+  document.getElementById('cfg-anth').value='';
+  document.getElementById('cfg-oai').value='';
+  try{
+    const cfg = await get('/config');
+    const anthSt = document.getElementById('kst-anth');
+    const oaiSt = document.getElementById('kst-oai');
+    anthSt.textContent = cfg.anthropic_configured ? '✅ Configured and active' : '⚠ Not configured — AI uses local fallback';
+    anthSt.className = 'key-status '+(cfg.anthropic_configured?'ok':'warn');
+    oaiSt.textContent = cfg.openai_configured ? '✅ Configured and active' : '⚠ Not configured — AI uses local fallback';
+    oaiSt.className = 'key-status '+(cfg.openai_configured?'ok':'warn');
+  } catch(e){}
+}
+function closeSettings(){ document.getElementById('settings-modal').classList.remove('open'); }
+
+async function saveSettings(){
+  const anth = document.getElementById('cfg-anth').value.trim();
+  const oai  = document.getElementById('cfg-oai').value.trim();
+  if(!anth&&!oai){ toast('Enter at least one API key','err'); return; }
+  try{
+    const body={};
+    if(anth) body.anthropic_api_key=anth;
+    if(oai) body.openai_api_key=oai;
+    const r = await post('/config', body);
+    const saved=document.getElementById('settings-saved');
+    const parts=[];
+    if(r.anthropic_configured) parts.push('Anthropic ✅');
+    if(r.openai_configured) parts.push('OpenAI ✅');
+    saved.textContent='Keys saved: '+parts.join(', ')+'. AI Prompt will now use the real model.';
+    saved.style.display='block';
+    document.getElementById('cfg-anth').value='';
+    document.getElementById('cfg-oai').value='';
+    // Refresh status labels
+    if(r.anthropic_configured){ document.getElementById('kst-anth').textContent='✅ Configured and active'; document.getElementById('kst-anth').className='key-status ok'; }
+    if(r.openai_configured){ document.getElementById('kst-oai').textContent='✅ Configured and active'; document.getElementById('kst-oai').className='key-status ok'; }
+    toast('API keys saved ✓','ok');
+    // Refresh AI key bar if on AI page
+    if(document.getElementById('page-ai')?.classList.contains('active')) loadAICtx();
+  } catch(e){ toast(e.message,'err'); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STARTUP
+═══════════════════════════════════════════════════════════ */
+// On load: show gate. Do NOT auto-skip — user MUST upload all 3 files.
+// Gate is the first screen, always.
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.getElementById('gate').style.display='flex';
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='none';
+  syncGateState();
+});
+</script>
+</body>
+</html>
+HTMLEOF
